@@ -4,163 +4,193 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Daflyght 3D</title>
-
 <style>
+* { margin:0; padding:0; box-sizing:border-box; }
 body {
-  margin: 0;
-  overflow: hidden;
-  background: radial-gradient(circle at center, #0b1020, #05070c);
-  font-family: Inter, sans-serif;
+  overflow:hidden;
+  background:#05070c;
+  font-family:Inter,Arial,sans-serif;
 }
-
 #ui {
-  position: absolute;
-  top: 30px;
-  left: 40px;
-  color: white;
-  z-index: 10;
+  position:absolute;
+  top:35px;
+  left:40px;
+  color:white;
+  z-index:2;
+  pointer-events:none;
 }
-
 h1 {
-  font-weight: 300;
-  letter-spacing: 2px;
-  margin: 0;
+  font-size:32px;
+  font-weight:300;
+  letter-spacing:5px;
 }
-
-p {
-  color: #aaa;
-  margin-top: 8px;
-}
-
+p { color:#929bad; margin-top:10px; }
 .badge {
-  margin-top: 15px;
-  display: inline-block;
-  padding: 8px 14px;
-  border: 1px solid rgba(255,255,255,0.2);
-  border-radius: 20px;
-  color: #fff;
-  font-size: 12px;
+  display:inline-block;
+  margin-top:18px;
+  padding:9px 16px;
+  border:1px solid #526bff88;
+  border-radius:30px;
+  color:#aabaff;
+  font-size:11px;
+  letter-spacing:2px;
+}
+canvas { display:block; }
+#hint {
+  position:absolute;
+  bottom:25px;
+  width:100%;
+  text-align:center;
+  color:#66718a;
+  font-size:11px;
+  letter-spacing:2px;
+  pointer-events:none;
 }
 </style>
 </head>
-
 <body>
 
 <div id="ui">
-  <h1>Daflyght Airlines</h1>
-  <p>The Reach of Excellence</p>
-  <div class="badge">Drag = Rotate • Scroll = Zoom</div>
+  <h1>DAFLYGHT</h1>
+  <p>Beyond the dimensions.</p>
+  <div class="badge">3D EXPERIENCE</div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+<div id="hint">DRAG TO ROTATE · SCROLL TO ZOOM</div>
 
-<script>
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+import { OrbitControls } from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x05070c, 10, 40);
+scene.background = new THREE.Color(0x05070c);
+scene.fog = new THREE.FogExp2(0x05070c, 0.035);
 
-// Camera
 const camera = new THREE.PerspectiveCamera(
-  60,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  1000
+  60, innerWidth / innerHeight, 0.1, 1000
 );
-camera.position.set(3, 2, 6);
+camera.position.set(0, 1, 8);
 
-// Renderer
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(window.devicePixelRatio);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.appendChild(renderer.domElement);
 
-// Controls (interaction souris)
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
+const controls = new OrbitControls(camera,renderer.domElement);
 controls.enableDamping = true;
-controls.dampingFactor = 0.05;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.7;
 
-// Lights (style premium)
-const light1 = new THREE.DirectionalLight(0xffffff, 1.2);
-light1.position.set(5, 5, 5);
-scene.add(light1);
+// Lumières
+scene.add(new THREE.AmbientLight(0x6677ff,1.2));
 
-const light2 = new THREE.AmbientLight(0x4466ff, 0.3);
-scene.add(light2);
+const light = new THREE.PointLight(0x4166ff,40,30);
+light.position.set(3,3,4);
+scene.add(light);
 
-// ===== AVION (placeholder élégant) =====
-const group = new THREE.Group();
+// Noyau central
+const core = new THREE.Group();
+scene.add(core);
 
-// fuselage
-const body = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.2, 0.3, 4, 32),
-  new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.6, roughness: 0.2 })
+const sphere = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(1.35,5),
+  new THREE.MeshPhysicalMaterial({
+    color:0x142d83,
+    metalness:0.8,
+    roughness:0.2,
+    emissive:0x102cff,
+    emissiveIntensity:0.5,
+    wireframe:false
+  })
 );
-body.rotation.z = Math.PI / 2;
-group.add(body);
+core.add(sphere);
 
-// aile
-const wing = new THREE.Mesh(
-  new THREE.BoxGeometry(2.5, 0.05, 0.6),
-  new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.5 })
+// Structure filaire
+const wire = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(1.42,2),
+  new THREE.MeshBasicMaterial({
+    color:0x58aaff,
+    wireframe:true,
+    transparent:true,
+    opacity:0.3
+  })
 );
-wing.position.y = 0;
-group.add(wing);
+core.add(wire);
 
-// queue
-const tail = new THREE.Mesh(
-  new THREE.BoxGeometry(0.6, 0.8, 0.05),
-  new THREE.MeshStandardMaterial({ color: 0xffffff })
-);
-tail.position.set(-2, 0.4, 0);
-group.add(tail);
-
-scene.add(group);
-
-// PARTICLES (nuage luxe)
-const particlesGeometry = new THREE.BufferGeometry();
-const count = 200;
-
-const positions = [];
-for (let i = 0; i < count; i++) {
-  positions.push(
-    (Math.random() - 0.5) * 20,
-    (Math.random() - 0.5) * 20,
-    (Math.random() - 0.5) * 20
+// Anneaux orbitaux
+const rings = [];
+for(let i=0;i<3;i++){
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(2+i*0.3,0.008,8,180),
+    new THREE.MeshBasicMaterial({
+      color:i===1?0x9c6cff:0x398cff,
+      transparent:true,
+      opacity:0.7
+    })
   );
+  ring.rotation.x=Math.PI/2+i*0.55;
+  ring.rotation.y=i*0.8;
+  core.add(ring);
+  rings.push(ring);
 }
 
-particlesGeometry.setAttribute(
-  "position",
-  new THREE.Float32BufferAttribute(positions, 3)
+// Étoiles
+const count=1800;
+const positions=new Float32Array(count*3);
+
+for(let i=0;i<count;i++){
+  positions[i*3]=(Math.random()-0.5)*35;
+  positions[i*3+1]=(Math.random()-0.5)*35;
+  positions[i*3+2]=(Math.random()-0.5)*35;
+}
+
+const starGeometry=new THREE.BufferGeometry();
+starGeometry.setAttribute(
+  'position',new THREE.BufferAttribute(positions,3)
 );
 
-const particles = new THREE.Points(
-  particlesGeometry,
-  new THREE.PointsMaterial({ color: 0x8899ff, size: 0.05 })
+const stars=new THREE.Points(
+  starGeometry,
+  new THREE.PointsMaterial({
+    color:0x9dbaff,
+    size:0.025,
+    transparent:true,
+    opacity:0.8
+  })
 );
+scene.add(stars);
 
-scene.add(particles);
-
-// animation
-function animate() {
+// Animation
+function animate(){
   requestAnimationFrame(animate);
 
-  group.rotation.y += 0.003;
-  particles.rotation.y += 0.0005;
+  const t=performance.now()*0.001;
+  core.rotation.y=t*0.15;
+  core.rotation.x=Math.sin(t*0.2)*0.12;
+
+  wire.rotation.y=-t*0.12;
+  wire.rotation.x=t*0.08;
+
+  rings.forEach((ring,i)=>{
+    ring.rotation.z=t*(0.08+i*0.035);
+  });
+
+  stars.rotation.y=t*0.008;
 
   controls.update();
-  renderer.render(scene, camera);
+  renderer.render(scene,camera);
 }
-
 animate();
 
-// resize
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(innerWidth,innerHeight);
 });
 </script>
-
 </body>
 </html>
